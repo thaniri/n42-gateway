@@ -319,21 +319,9 @@ func (i *instance) HAProxyUpdate(timer *utils.Timer) error {
 	defer i.config.Commit()
 	i.config.SyncConfig()
 	i.config.Shrink()
-	if err := i.config.WriteTCPServicesMaps(); err != nil {
+	if err := i.writeMapsAndCrtLists(); err != nil {
 		i.metrics.IncUpdateNoop()
-		return fmt.Errorf("error building tcp services maps: %w", err)
-	}
-	if err := i.config.WriteFrontendsMaps(); err != nil {
-		i.metrics.IncUpdateNoop()
-		return fmt.Errorf("error building frontend maps: %w", err)
-	}
-	if err := i.config.WriteBackendMaps(); err != nil {
-		i.metrics.IncUpdateNoop()
-		return fmt.Errorf("error building backend maps: %w", err)
-	}
-	if err := i.writeCrtLists(); err != nil {
-		i.metrics.IncUpdateNoop()
-		return fmt.Errorf("error building certificates lists: %w", err)
+		return err
 	}
 	timer.Tick("write_maps")
 	if !i.options.fake {
@@ -499,6 +487,22 @@ func (i *instance) logChanged() {
 	} else {
 		i.logger.InfoV(2, "updating %d backends", len(backsAdd))
 	}
+}
+
+func (i *instance) writeMapsAndCrtLists() error {
+	if err := i.config.WriteTCPServicesMaps(); err != nil {
+		return fmt.Errorf("error building tcp services maps: %w", err)
+	}
+	if err := i.config.WriteFrontendsMaps(); err != nil {
+		return fmt.Errorf("error building frontend maps: %w", err)
+	}
+	if err := i.config.WriteBackendMaps(); err != nil {
+		return fmt.Errorf("error building backend maps: %w", err)
+	}
+	if err := i.writeCrtLists(); err != nil {
+		return fmt.Errorf("error building certificates lists: %w", err)
+	}
+	return nil
 }
 
 func (i *instance) writeCrtLists() error {

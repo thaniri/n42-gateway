@@ -52,17 +52,8 @@ func (i *instance) CheckConfig(ctx context.Context, check CheckFunc) error {
 	}
 	i.config.SyncConfig()
 	i.config.Shrink()
-	if err := i.config.WriteTCPServicesMaps(); err != nil {
-		return fmt.Errorf("error building tcp services maps: %w", err)
-	}
-	if err := i.config.WriteFrontendsMaps(); err != nil {
-		return fmt.Errorf("error building frontend maps: %w", err)
-	}
-	if err := i.config.WriteBackendMaps(); err != nil {
-		return fmt.Errorf("error building backend maps: %w", err)
-	}
-	if err := i.writeCrtLists(); err != nil {
-		return fmt.Errorf("error building certificates lists: %w", err)
+	if err := i.writeMapsAndCrtLists(); err != nil {
+		return err
 	}
 	i.config.Backends().FillSourceIPs()
 	// a new model does not flag the shards that an earlier check filled
