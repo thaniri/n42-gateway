@@ -55,6 +55,8 @@ type fakeChecker struct {
 	watched    atomic.Pointer[services.Candidate]
 	checked    atomic.Pointer[services.Candidate]
 	onlyIfUsed atomic.Bool
+	running    atomic.Int32
+	overlapped atomic.Bool
 }
 
 func (f *fakeChecker) Watched(_ context.Context, candidate *services.Candidate) (services.WatchResult, error) {
@@ -63,6 +65,10 @@ func (f *fakeChecker) Watched(_ context.Context, candidate *services.Candidate) 
 }
 
 func (f *fakeChecker) Check(_ context.Context, candidate *services.Candidate, onlyIfUsed bool) (*services.CheckResult, error) {
+	if f.running.Add(1) > 1 {
+		f.overlapped.Store(true)
+	}
+	defer f.running.Add(-1)
 	f.checks.Add(1)
 	f.checked.Store(candidate)
 	f.onlyIfUsed.Store(onlyIfUsed)
