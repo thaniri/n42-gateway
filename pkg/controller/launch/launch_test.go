@@ -17,9 +17,13 @@ limitations under the License.
 package launch
 
 import (
+	"context"
+	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	crwebhook "sigs.k8s.io/controller-runtime/pkg/webhook"
 
 	"github.com/n42-gateway/n42-gateway/pkg/controller/config"
 )
@@ -55,5 +59,50 @@ func TestRunWebhookInvalidAddr(t *testing.T) {
 			err := RunWebhook(&config.Config{WebhookAddr: test.addr})
 			assert.EqualError(t, err, test.expErr)
 		})
+	}
+}
+
+func TestRunWebhookCertSecretWithoutNamespace(t *testing.T) {
+	err := RunWebhook(&config.Config{WebhookAddr: ":8443", WebhookCertSecret: "webhook-tls"})
+	assert.EqualError(t, err, "POD_NAMESPACE envvar should be configured when --webhook-cert-secret is set")
+}
+
+type startedServer struct {
+	crwebhook.Server
+	started chan struct{}
+}
+
+func (s *startedServer) Start(context.Context) error {
+	close(s.started)
+	return errors.New("server stopped")
+}
+
+func TestCertWaitServerStartsAfterTheCertificate(t *testing.T) {
+	inner := &startedServer{started: make(chan struct{})}
+	ready := make(chan struct{})
+	server := &certWaitServer{Server: inner, ready: ready}
+	done := make(chan error, 1)
+	go func() { done <- server.Start(context.Background()) }()
+
+	select {
+	case <-inner.started:
+		t.Fatal("the server started before its certificate was ready")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(ready)
+	assert.EqualError(t, <-done, "server stopped")
+}
+
+func TestCertWaitServerStopsWithoutACertificate(t *testing.T) {
+	inner := &startedServer{started: make(chan struct{})}
+	server := &certWaitServer{Server: inner, ready: make(chan struct{})}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	assert.NoError(t, server.Start(ctx))
+	select {
+	case <-inner.started:
+		t.Fatal("the server started without a certificate")
+	default:
 	}
 }
