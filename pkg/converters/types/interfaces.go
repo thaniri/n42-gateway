@@ -124,6 +124,7 @@ type Tracker interface {
 	TrackRefName(left []TrackingRef, rightContext ResourceType, rightName string)
 	TrackRefs(left, right TrackingRef)
 	QueryLinks(input TrackingLinks, removeMatches bool) TrackingLinks
+	GetLinks(context ResourceType, name string) []TrackingRef
 	ClearLinks()
 }
 

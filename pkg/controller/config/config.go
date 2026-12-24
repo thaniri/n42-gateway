@@ -79,6 +79,10 @@ func CreateWithConfig(ctx context.Context, restConfig *rest.Config, opt *Options
 		os.Exit(0)
 	}
 
+	if err := ValidateMode(opt); err != nil {
+		return nil, err
+	}
+
 	if !opt.LogZap {
 		if opt.LogDev || opt.LogCaller || opt.LogEnableStacktrace || opt.LogEncoder != "" || opt.LogEncodeTime != "" {
 			return nil, fmt.Errorf("--log-dev, --log-caller, --log-enable-stacktrace --log-encoder and --log-encode-time are only supported if --log-zap is enabled")
@@ -641,6 +645,16 @@ func CreateWithConfig(ctx context.Context, restConfig *rest.Config, opt *Options
 		UpdateStatusOnShutdown:   opt.UpdateStatusOnShutdown,
 		UseNodeInternalIP:        opt.UseNodeInternalIP,
 		ValidateConfig:           opt.ValidateConfig,
+		Mode:                     opt.Mode,
+		WebhookAddr:              opt.WebhookAddr,
+		WebhookCertDir:           opt.WebhookCertDir,
+		WebhookCertSecret:        opt.WebhookCertSecret,
+		WebhookConfiguration:     opt.WebhookConfiguration,
+		WebhookService:           opt.WebhookService,
+		WebhookNamespace:         controllerPod.Namespace,
+		WebhookTimeout:           opt.WebhookTimeout,
+		WebhookFailurePolicy:     opt.WebhookFailurePolicy,
+		WebhookCheckerSocket:     opt.WebhookCheckerSocket,
 		VerifyHostname:           opt.VerifyHostname,
 		VersionInfo:              versionInfo,
 		WaitBeforeUpdate:         opt.WaitBeforeUpdate,
@@ -993,6 +1007,16 @@ type Config struct {
 	UpdateStatusOnShutdown   bool
 	UseNodeInternalIP        bool
 	ValidateConfig           bool
+	Mode                     string
+	WebhookAddr              string
+	WebhookCertDir           string
+	WebhookCertSecret        string
+	WebhookConfiguration     string
+	WebhookService           string
+	WebhookNamespace         string
+	WebhookTimeout           time.Duration
+	WebhookFailurePolicy     string
+	WebhookCheckerSocket     string
 	VerifyHostname           bool
 	VersionInfo              version.Info
 	WaitBeforeUpdate         time.Duration
